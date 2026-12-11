@@ -67,7 +67,7 @@ function safeLink(url) {
 async function api(path, options = {}) {
   if (location.protocol === 'file:') throw new MonitorUnavailable();
   const response = await fetch(path, {
-    signal: AbortSignal.timeout(18000), ...options,
+    signal: AbortSignal.timeout(18000), mode: 'same-origin', referrerPolicy: 'same-origin', ...options,
     headers: { 'content-type': 'application/json', ...options.headers }
   }).catch(error => {
     if (error.name === 'TimeoutError') throw new Error('监测后台响应超时，请稍后重试。');

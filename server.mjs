@@ -414,10 +414,15 @@ const server = http.createServer(async (request, response) => {
 
     if (request.method === 'POST' || request.method === 'DELETE') {
       const origin = request.headers.origin;
-      if ((origin && origin !== requestOrigin)
-        || request.headers['sec-fetch-site'] === 'cross-site'
-        || !request.headers['content-type']?.startsWith('application/json')) {
-        return json(response, 403, { error: '请求来源不受支持' });
+      const site = request.headers['sec-fetch-site'];
+      // Privacy settings can serialize Origin as "null" on a same-origin POST.
+      const sameOriginWithHiddenOrigin = origin === 'null' && site === 'same-origin';
+      if (site === 'cross-site' || site === 'same-site'
+        || (origin && origin !== requestOrigin && !sameOriginWithHiddenOrigin)) {
+        return json(response, 403, { error: '后台拒绝了跨来源操作。请直接打开本地监测台后重试。' });
+      }
+      if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+        return json(response, 415, { error: '扫描请求格式有误。请刷新监测台后重试。' });
       }
       if (request.method === 'POST' && pathname === '/api/scan') {
         const report = await scan(true);
