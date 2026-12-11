@@ -72,6 +72,9 @@ h1 { font-size: clamp(29px, 3vw, 38px); letter-spacing: -.055em; line-height: 1.
 .page-heading p, .card-header p { color: var(--muted); }
 .page-heading p { font-size: 13px; margin-top: 7px; }
 .page-heading .button { margin-bottom: 2px; }
+.scan-feedback { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin: -9px 0 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--green-bg); color: var(--dark); font-size: 12px; }
+.scan-feedback.has-error { background: #fcf0dc; border-color: #efdbc0; color: #704716; }
+.scan-feedback a { font-weight: 650; text-decoration: underline; }
 .hero { border-radius: 17px; position: relative; background: #061c19; color: #effbf2; overflow: hidden; min-height: 283px; isolation: isolate; }
 .hero-art { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #071d19 18%, #071d19e0 37%, #071d1950 62%, #071d1900 85%), url('assets/observatory.jpg') 100% 54% / auto 163% no-repeat; }
 .hero-content { padding: 31px 35px 27px; position: relative; }

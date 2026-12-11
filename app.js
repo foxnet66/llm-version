@@ -28,6 +28,12 @@ let initialized = false;
 let lastAlertRead = localStorage.getItem('radar-alert-read') || '';
 let generation = 0;
 
+class MonitorUnavailable extends Error {
+  constructor() {
+    super('当前页面未连接监测后台。请在终端运行 npm start 后打开本地监测台。');
+  }
+}
+
 function toast(message) {
   const area = $('#toast');
   clearTimeout(toastTimer);
@@ -59,13 +65,18 @@ function safeLink(url) {
 }
 
 async function api(path, options = {}) {
-  if (location.protocol === 'file:') throw new Error('请通过本地 Node 服务打开页面。');
+  if (location.protocol === 'file:') throw new MonitorUnavailable();
   const response = await fetch(path, {
     signal: AbortSignal.timeout(18000), ...options,
     headers: { 'content-type': 'application/json', ...options.headers }
+  }).catch(error => {
+    if (error.name === 'TimeoutError') throw new Error('监测后台响应超时，请稍后重试。');
+    throw new MonitorUnavailable();
   });
-  const value = await response.json();
-  if (!response.ok) throw new Error(value.error || '连接监测服务失败');
+  if (!response.headers.get('content-type')?.includes('application/json')) throw new MonitorUnavailable();
+  const value = await response.json().catch(() => { throw new MonitorUnavailable(); });
+  if (!response.ok) throw new Error(value?.error || '监测后台暂时无法完成请求，请稍后重试。');
+  if (!Array.isArray(value?.watches) || !Array.isArray(value?.events) || !value.sources) throw new MonitorUnavailable();
   return value;
 }
 
@@ -381,29 +392,40 @@ $('.filters').addEventListener('click', event => {
 });
 $('#refresh').addEventListener('click', async event => {
   const button = event.currentTarget;
+  const feedback = $('#scan-feedback');
+  const status = $('#scan-result');
+  const serviceLink = $('#scan-service-link');
   scanRunning = true;
   generation++;
   button.disabled = true;
   button.classList.add('spin');
   button.querySelector('span').textContent = '扫描中';
-  let result;
+  feedback.hidden = false;
+  feedback.classList.remove('has-error');
+  serviceLink.hidden = true;
+  status.textContent = '正在核验公开来源…';
+  renderHeader();
   try {
-    result = await api('/api/scan', { method: 'POST', body: '{}' });
+    const result = await api('/api/scan', { method: 'POST', body: '{}' });
+    hydrate(result);
+    const report = result.report;
+    status.textContent = report?.attempted
+      ? '扫描结束，核验成功 ' + report.succeeded + ' / ' + report.attempted + ' 个来源。'
+      : '来源刚刚查过。本次复用了近期结果。';
+    feedback.classList.toggle('has-error', report?.succeeded < report?.attempted);
   } catch (error) {
-    toast(error.message);
+    status.textContent = error.message;
+    feedback.classList.add('has-error');
+    if (error instanceof MonitorUnavailable) {
+      connected = false;
+      serviceLink.hidden = false;
+    }
   } finally {
     scanRunning = false;
     button.disabled = false;
     button.classList.remove('spin');
     button.querySelector('span').textContent = '立即扫描';
-  }
-  if (result) {
-    hydrate(result);
     renderHeader();
-    const report = result.report;
-    toast(report?.attempted
-      ? '扫描完成，成功核验 ' + report.succeeded + ' / ' + report.attempted + ' 个来源。'
-      : '已核对最新记录，暂未重复请求来源。');
   }
 });
 $('#notify').addEventListener('click', async () => {
@@ -423,17 +445,25 @@ $('#notify').addEventListener('click', async () => {
     toast('当前浏览器环境无法开启桌面通知。');
   }
 });
-$('#add-watch').addEventListener('click', () => {
+function openWatch(input = {}) {
   $('#watch-form').reset();
   $('#form-error').textContent = '';
+  $('#watch-service-link').hidden = true;
+  $('#watch-id').value = input.id || '';
+  $('#watch-name').value = input.name || '';
   $('#watch-dialog').showModal();
-});
+}
+
+$('#add-watch').addEventListener('click', () => openWatch());
 $('#close-dialog').addEventListener('click', () => $('#watch-dialog').close());
 $('#watch-form').addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.submitter;
   const input = Object.fromEntries(new FormData(event.currentTarget));
   button.disabled = true;
+  $('#form-error').textContent = '';
+  const serviceLink = $('#watch-service-link');
+  serviceLink.hidden = true;
   generation++;
   try {
     const value = await api('/api/watches', { method: 'POST', body: JSON.stringify(input) });
@@ -445,6 +475,13 @@ $('#watch-form').addEventListener('submit', async event => {
     toast('已关注 ' + (input.name.trim() || selected));
   } catch (error) {
     $('#form-error').textContent = error.message;
+    if (error instanceof MonitorUnavailable) {
+      const local = new URL('http://127.0.0.1:4173/');
+      local.searchParams.set('watch', input.id);
+      if (input.name.trim()) local.searchParams.set('name', input.name);
+      serviceLink.href = local.href;
+      serviceLink.hidden = false;
+    }
   } finally {
     button.disabled = false;
   }
@@ -486,3 +523,12 @@ syncPage();
 notifyButton();
 void poll();
 if (location.protocol !== 'file:') setInterval(poll, 5000);
+const prefill = new URLSearchParams(location.search);
+const prefillId = prefill.get('watch');
+if (prefillId && /^[a-z0-9][a-z0-9._-]{0,79}$/i.test(prefillId)) {
+  openWatch({ id: prefillId, name: (prefill.get('name') || '').slice(0, 80) });
+  const url = new URL(location.href);
+  url.searchParams.delete('watch');
+  url.searchParams.delete('name');
+  history.replaceState(null, '', url);
+}
