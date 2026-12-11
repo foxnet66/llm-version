@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f2">
+  <title>模型雷达 · 版本监测台</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="snapshot.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 12l8-8m1.6 6A9.8 9.8 0 1 1 14 2.3M17.9 11a6 6 0 1 1-5-5"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+    <symbol id="activity" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 11h18"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 12-2l2 3M4 15l2 3a7 7 0 0 0 12-2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h3m3 0h2"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="m12 22 4-2a8 8 0 0 0 4-7V5l-8-3-8 3v8a8 8 0 0 0 4 7Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 14-5Z"/><path d="M9 11h.01m3 0h.01m3 0h.01"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-5 3 2 5-6"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></symbol>
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#overview">
+      <span class="brand-icon"><svg class="icon"><use href="#radar"/></svg></span>
+      <span><strong>模型雷达</strong><small>MODEL RADAR</small></span>
+    </a>
+    <nav class="nav" aria-label="工作台">
+      <p class="nav-label">工作台</p>
+      <a class="nav-link active" href="#overview"><svg class="icon"><use href="#grid"/></svg>监测总览</a>
+      <a class="nav-link" href="#signals"><svg class="icon"><use href="#activity"/></svg>信号动态</a>
+      <a class="nav-link" href="#alerts"><svg class="icon"><use href="#bell"/></svg>通知与文案<span id="unread" class="nav-count" hidden></span></a>
+      <a class="nav-link" href="#evidence"><svg class="icon"><use href="#folder"/></svg>截图取证</a>
+    </nav>
+    <div class="watch">
+      <div class="watch-head"><p class="nav-label">关注列表</p><button class="icon-button" id="add-watch" type="button" aria-label="添加关注" title="添加关注"><svg class="icon"><use href="#plus"/></svg></button></div>
+      <div id="watch-list"></div>
+    </div>
+    <div class="sidebar-foot">
+      <div class="connection"><span class="dot" id="connection-dot"></span><div><strong id="connection">数据快照</strong><small id="interval">新加坡时间 UTC+8</small></div></div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="crumb">
+        <button class="icon-button mobile-menu" id="menu-button" aria-label="打开菜单" aria-expanded="false"><svg class="icon"><use href="#menu"/></svg></button>
+        <span>工作台</span><span class="slash">/</span><strong id="crumb-page">监测总览</strong>
+      </div>
+      <button type="button" id="notify" class="button quiet"><svg class="icon"><use href="#bell"/></svg><span>开启桌面通知</span></button>
+    </header>
+    <main class="content">
+      <section id="overview" aria-labelledby="page-title">
+        <div class="page-heading">
+          <div>
+            <h1 id="page-title">监测总览</h1>
+            <p>追踪大模型发布、社区预测与版本变动。</p>
+          </div>
+          <button type="button" id="refresh" class="button primary"><svg class="icon"><use href="#refresh"/></svg><span>立即扫描</span></button>
+        </div>
+        <article class="hero">
+          <div class="hero-art" aria-hidden="true"></div>
+          <div class="hero-content">
+            <div class="hero-meta"><span class="hero-label"><svg class="icon"><use href="#radar"/></svg>当前追踪</span><span class="hero-status"><span class="dot"></span><span id="hero-status">待官方确认</span></span></div>
+            <h2 id="model-name">GPT-6.3 Astra</h2>
+            <p id="hero-description">OpenAI 尚未公布 6.3 Astra 的发布时间。</p>
+            <div class="hero-stats">
+              <div><span>公开目录旗舰</span><strong id="flagship">GPT-6.2 Astra</strong></div>
+              <div><span id="estimate-label">第三方参考时间</span><strong id="hero-estimate">2027 年 1 月下旬</strong></div>
+            </div>
+          </div>
+          <div class="hero-caption" aria-hidden="true"><i></i> RELEASE MONITOR</div>
+        </article>
+        <div class="scan-line"><svg class="icon"><use href="#clock"/></svg><span id="scan-time">资料核对于 2026/12/12</span><span class="scan-separator"></span><span id="scan-status">公开来源快照</span></div>
+      </section>
+
+      <div class="panels">
+        <section id="signals" class="card signals" aria-labelledby="signals-title">
+          <div class="card-header">
+            <div><h2 id="signals-title">信号动态</h2><p>官方目录、第三方预测与社区讨论</p></div>
+            <span class="section-icon"><svg class="icon"><use href="#activity"/></svg></span>
+          </div>
+          <div class="filters" aria-label="筛选信号">
+            <button class="filter active" data-filter="all" aria-pressed="true">全部</button>
+            <button class="filter" data-filter="official" aria-pressed="false">官方</button>
+            <button class="filter" data-filter="forecast" aria-pressed="false">预测</button>
+            <button class="filter" data-filter="community" aria-pressed="false">社区</button>
+          </div>
+          <div id="signal-list"></div>
+        </section>
+
+        <section class="card forecast" aria-labelledby="forecast-title">
+          <div class="card-header">
+            <div><h2 id="forecast-title">发布时间预测</h2><p>LLM Countdown · 旗舰发布节奏推算</p></div>
+            <span class="section-icon"><svg class="icon"><use href="#calendar"/></svg></span>
+          </div>
+          <div id="forecast-body"></div>
+        </section>
+      </div>
+
+      <div class="panels operations">
+        <section id="alerts" class="card" aria-labelledby="alerts-title">
+          <div class="card-header">
+            <div><h2 id="alerts-title">通知与文案</h2><p>版本与预测变动会自动生成草稿</p></div>
+            <span class="section-icon"><svg class="icon"><use href="#doc"/></svg></span>
+          </div>
+          <div id="event-list"></div>
+          <div id="draft" class="draft"></div>
+        </section>
+        <section id="evidence" class="card" aria-labelledby="evidence-title">
+          <div class="card-header">
+            <div><h2 id="evidence-title">截图取证</h2><p>首次核验及信号变化时保存截图</p></div>
+            <span class="section-icon"><svg class="icon"><use href="#camera"/></svg></span>
+          </div>
+          <div id="evidence-list"></div>
+        </section>
+      </div>
+      <footer class="footer"><span>模型雷达</span><span>时间显示为 UTC+8，预测日期保留来源口径</span></footer>
+    </main>
+  </div>
+
+  <dialog id="watch-dialog" aria-labelledby="watch-title">
+    <form id="watch-form">
+      <div class="dialog-title"><h2 id="watch-title">添加关注模型</h2><button type="button" id="close-dialog" class="icon-button" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button></div>
+      <p>使用 OpenAI 模型 ID，目录出现对应条目时会提醒。</p>
+      <label for="watch-id">模型 ID</label>
+      <input id="watch-id" name="id" placeholder="例如 gpt-6.3-sol" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" required>
+      <label for="watch-name">显示名称 <span>可选</span></label>
+      <input id="watch-name" name="name" placeholder="例如 GPT-6.3 Sol" maxlength="80">
+      <p class="form-error" id="form-error" role="alert"></p>
+      <button type="submit" class="button primary">添加关注</button>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
