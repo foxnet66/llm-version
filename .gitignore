@@ -4,3 +4,6 @@
 /.playwright-cli/
 .env
 .DS_Store
+
+/public/
+/.vercel/

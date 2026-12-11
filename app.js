@@ -65,6 +65,7 @@ function safeLink(url) {
 }
 
 async function api(path, options = {}) {
+  if (globalThis.RADAR_HOSTED) return globalThis.RADAR_HOSTED.request(path, options);
   if (location.protocol === 'file:') throw new MonitorUnavailable();
   const response = await fetch(path, {
     signal: AbortSignal.timeout(18000), mode: 'same-origin', referrerPolicy: 'same-origin', ...options,
@@ -99,17 +100,17 @@ function renderHeader() {
     : !canVerify ? '等待 OpenAI 公开目录的首次扫描。'
     : basic ? '公开目录暂未收录，发布日期待确认。' : '已核对公开目录，暂未匹配到该模型 ID。';
   const failed = Object.values(state.sources).some(item => item.status === 'error');
-  $('#connection').textContent = connected ? failed ? '部分来源异常' : '监测服务在线' : '数据快照';
+  $('#connection').textContent = connected ? failed ? '来源核验异常' : state.hosted ? '网页监测在线' : '监测服务在线' : '数据快照';
   $('#connection-dot').classList.toggle('warn', !connected || failed);
   const cadence = seconds => seconds % 60 === 0 ? seconds / 60 + ' 分钟' : seconds + ' 秒';
-  $('#interval').textContent = connected ? '官方目录每 ' + cadence(state.interval) : '本地监测服务未连接';
+  $('#interval').textContent = connected ? '官方目录每 ' + cadence(state.interval) : '监测服务未连接';
   if (connected && state.intervals) {
     $('#interval').title = '预测每 ' + cadence(state.intervals.forecast) + '，市场每 ' + cadence(state.intervals.market);
   }
   $('#scan-time').textContent = source?.checkedAt ? '目录核验于 ' + checkedTime(source.checkedAt) + ' SGT'
     : '资料核对于 ' + snapshot.date.replaceAll('-', '/');
   $('#scan-status').textContent = connected ? state.checking || scanRunning ? '正在扫描'
-    : failed ? '部分来源暂不可用' : state.lastScan ? '自动扫描已开启' : '等待首次扫描' : '公开来源快照';
+    : failed ? '部分来源暂不可用' : state.hosted ? '网页打开时自动扫描' : state.lastScan ? '自动扫描已开启' : '等待首次扫描' : '公开来源快照';
   const count = state.events.filter(event => event.time > lastAlertRead).length;
   $('#unread').hidden = !count;
   $('#unread').textContent = count || '';
@@ -270,7 +271,8 @@ function renderEvidence() {
     (state.maxChangeShots === undefined ? '' : '<p class="forecast-note">变动截图 ' +
       state.changeShots + ' / ' + state.maxChangeShots +
       (state.changeShots >= state.maxChangeShots ? ' · 已达上限，继续记录变动和文案' : ' · 每张上限 2 MiB') + '</p>')
-    : '<p class="empty">' + (connected ? '配置 Chrome 后，服务会在来源核验成功时保存截图。' : '截图由本地监测服务生成。') + '</p>';
+    : '<p class="empty">' + (state.hosted ? '自动截图由常驻 Node 服务生成，当前为网页监测模式。'
+      : connected ? '配置 Chrome 后，服务会在来源核验成功时保存截图。' : '截图由本地监测服务生成。') + '</p>';
 }
 
 function render() {
@@ -522,7 +524,7 @@ render();
 syncPage();
 notifyButton();
 void poll();
-if (location.protocol !== 'file:') setInterval(poll, 5000);
+if (location.protocol !== 'file:') setInterval(poll, globalThis.RADAR_HOSTED ? 60000 : 5000);
 const prefill = new URLSearchParams(location.search);
 const prefillId = prefill.get('watch');
 if (prefillId && /^[a-z0-9][a-z0-9._-]{0,79}$/i.test(prefillId)) {
