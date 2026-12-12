@@ -250,6 +250,22 @@ function renderEvents() {
 
 function renderEvidence() {
   const jobs = Object.entries(state.evidence);
+  if (state.hosted) {
+    $('.operations #evidence .card-header p').textContent = 'OpenAI 目录发生变化时生成核验快照';
+    const images = jobs.filter(([, item]) => typeof item.png === 'string' &&
+      /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(item.png));
+    const rows = images.map(([key, item]) =>
+      '<div class="entry"><div><p>' + escaped(item.title) + '</p><small>目录核验快照 · ' +
+      escaped(checkedTime(item.checkedAt)) + ' SGT' + (item.count > 1 ? ' · 共 ' + item.count + ' 项' : '') +
+      '</small></div><a class="button" href="' + item.png + '" download="model-radar-' +
+      escaped(key.replace(/[^a-z0-9-]/gi, '').slice(0, 31)) + '.png">下载 PNG</a></div>'
+    ).join('');
+    $('#evidence-list').innerHTML = (rows ? '<div class="evidence-entries">' + rows + '</div>'
+      : '<p class="empty">待首次发现旗舰或关注模型的目录变化。</p>') +
+      (state.evidenceError ? '<p class="forecast-note">' + escaped(state.evidenceError) + '</p>' : '') +
+      '<p class="forecast-note">当前浏览器保存最近 20 张。可下载重要证据留档。</p>';
+    return;
+  }
   const sources = Object.keys(snapshot.sources);
   const message = (key, item) => {
     if (item?.status === 'ready') return '<a class="button" href="' + escaped(item.path) +
@@ -271,8 +287,7 @@ function renderEvidence() {
     (state.maxChangeShots === undefined ? '' : '<p class="forecast-note">变动截图 ' +
       state.changeShots + ' / ' + state.maxChangeShots +
       (state.changeShots >= state.maxChangeShots ? ' · 已达上限，继续记录变动和文案' : ' · 每张上限 2 MiB') + '</p>')
-    : '<p class="empty">' + (state.hosted ? '自动截图由常驻 Node 服务生成，当前为网页监测模式。'
-      : connected ? '配置 Chrome 后，服务会在来源核验成功时保存截图。' : '截图由本地监测服务生成。') + '</p>';
+    : '<p class="empty">' + (connected ? '配置 Chrome 后，服务会在来源核验成功时保存截图。' : '截图由本地监测服务生成。') + '</p>';
 }
 
 function render() {

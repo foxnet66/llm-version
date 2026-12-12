@@ -67,11 +67,9 @@ h1, h2, h3, p { margin: 0; }
 .button.primary:hover { background: #1d5743; }
 .content { max-width: 1450px; padding: 32px 34px 0; margin: 0 auto; }
 section[id] { scroll-margin-top: 18px; }
-.page-heading { display: flex; justify-content: space-between; align-items: end; margin-bottom: 21px; gap: 14px; }
-h1 { font-size: clamp(29px, 3vw, 38px); letter-spacing: -.055em; line-height: 1.2; font-weight: 770; }
-.page-heading p, .card-header p { color: var(--muted); }
-.page-heading p { font-size: 13px; margin-top: 7px; }
-.page-heading .button { margin-bottom: 2px; }
+.page-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 14px; }
+#page-title { font-size: clamp(21px, 2vw, 26px); letter-spacing: -.025em; line-height: 1.25; font-weight: 680; }
+.card-header p { color: var(--muted); }
 .scan-feedback { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin: -9px 0 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--green-bg); color: var(--dark); font-size: 12px; }
 .scan-feedback.has-error { background: #fcf0dc; border-color: #efdbc0; color: #704716; }
 .scan-feedback a { font-weight: 650; text-decoration: underline; }
@@ -201,7 +199,6 @@ dialog input { display: block; width: 100%; padding: 9px 10px; border-radius: 7p
 @media (max-width: 580px) {
   .panels { grid-template-columns: 1fr; gap: 13px; }
   .operations { margin-top: 13px; }
-  .page-heading p { font-size: 11px; }
   .page-heading .button { font-size: 12px; padding-inline: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
